@@ -1,0 +1,154 @@
+# Sora Assistant — Default Configuration (v1 MVP)
+# Design: docs/design/概要设计/L6-配置中心.md
+
+# ── L6: Global ──
+workspace_root: "~/.assistant/workspace"
+
+# ── L1: Adapters ──
+adapters:
+  enabled: ["telegram"]
+  telegram:
+    bots:
+      - token: "${TELEGRAM_BOT_TOKEN}"
+        role_id: "work_assistant"
+        webhook_url: "${TELEGRAM_WEBHOOK_URL}"
+  discord:
+    bots: []
+
+# ── L2: Orchestration ──
+session:
+  mode: "shared"
+
+concurrency:
+  mode: "parallel"
+  max_concurrent_plans: 3
+  plan_timeout_seconds: 300
+  plan_interrupt_grace_seconds: 30
+  scheduled_task_priority: "low"
+
+llm:
+  provider: "openai"
+
+pending_confirms:
+  window_size: 3
+  max_attempts: 3
+
+rules:
+  cancel_keywords:
+    - "算了"
+    - "不去了"
+    - "取消吧"
+    - "不用了"
+  confirm_patterns:
+    - "确认"
+    - "是的"
+    - "好的"
+    - "继续"
+
+# ── L3: Executor ──
+executor:
+  danger_levels:
+    mcp:
+      default: "medium"
+      overrides:
+        "filesystem.read_file": "low"
+        "filesystem.write_file": "medium"
+        "filesystem.delete": "denied"
+    shell:
+      default: "high"
+      tools:
+        - command: "ls"
+          description: "List directory contents"
+          danger_level: "none"
+          skip_confirm: true
+        - command: "cat"
+          description: "Read file content"
+          danger_level: "low"
+        - command: "grep"
+          description: "Search file contents"
+          danger_level: "low"
+        - command: "find"
+          description: "Find files"
+          danger_level: "medium"
+        - command: "rm"
+          danger_level: "denied"
+        - command: "dd"
+          danger_level: "denied"
+    python:
+      default: "high"
+
+  sandbox:
+    shell_timeout: 30
+    python_timeout: 60
+    max_output_size: 1048576
+    docker:
+      image: "sora-sandbox:latest"
+      network_mode: "none"
+      cpu_limit: "1.0"
+      memory_limit: "512m"
+      readonly_rootfs: true
+
+# ── L4: Memory ──
+dreaming:
+  stage2:
+    enabled: true
+    daily_token_budget: 10000
+    llm_model: "deepseek-v3-lite"
+    max_concurrent_stage2: 3
+  trigger:
+    cron_schedule: "0 3 * * *"
+    idle_threshold_minutes: 30
+    memory_pressure_threshold: 20
+  archive:
+    ttl_days: 365
+
+embedding:
+  model: "shibing624/text2vec-base-chinese"
+  dim: 384
+  batch_size: 32
+
+search:
+  hybrid:
+    vector_weight: 0.7
+    rrf_k: 60
+    candidate_pool_size: 50
+
+# ── L5: Scheduler ──
+scheduler:
+  enabled: true
+  max_fan_out: 100
+  schedules:
+    - id: "morning_greeting"
+      cron: "0 8 * * *"
+      intent: "向用户道早安，播报今日天气和日程安排"
+      target: "*"
+      bypass_orchestration: false
+      priority: "low"
+
+# ── Skills ──
+skills:
+  enabled: true
+  scan_paths:
+    - "./skills/builtin/"
+    - "./skills/user/"
+  auto_reload: false
+  naming_conflict: "error"
+
+# ── Task Regret Defaults ──
+task_regret_defaults:
+  search: none
+  code_generation: low
+  file_operation: medium
+  external_api: high
+  payment: high
+  shell_free_mode: high
+  python_free_mode: high
+
+# ── Defaults ──
+defaults:
+  user_quick_cancel_mode: false
+
+# ── Sharing ──
+sharing:
+  identities: {}
+  access_rules: []

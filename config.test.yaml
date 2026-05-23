@@ -1,0 +1,22 @@
+# Test config — no env vars needed
+adapters:
+  enabled: ["telegram"]
+  telegram:
+    bots:
+      - token: "test_token"
+        role_id: "work_assistant"
+  discord:
+    bots: []
+session:
+  mode: "shared"
+concurrency:
+  max_concurrent_plans: 3
+executor:
+  danger_levels:
+    mcp:
+      default: "medium"
+    shell:
+      default: "high"
+    python:
+      default: "high"
+workspace_root: "/tmp/sora_test_workspace"
