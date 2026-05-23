@@ -1,0 +1,4 @@
+.sisyphus/
+.omo/
+*/__pycache__/
+*.pyc
